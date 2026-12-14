@@ -1,5 +1,3 @@
-version: '2'
-
 services:
     mathics:
         build: ./docker

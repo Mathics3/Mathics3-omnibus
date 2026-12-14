@@ -5,8 +5,8 @@
 # remake --tasks to shows the targets and the comments
 
 DOCKER ?= docker
-DOCKER_COMPOSE ?= docker-compose
-DOCKER_COMPOSE_FILE =
+DOCKER_COMPOSE ?= docker compose
+DOCKER_COMPOSE_FILE ?= docker-compose-dev.yml
 GIT2CL ?= admin-tools/git2cl
 RM  ?= rm
 TAG ?= latest
@@ -49,11 +49,11 @@ install push upload:
 
 #: Build docker image with cache clearing
 docker-image:
-	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_FILE) build --no-cache
+	$(DOCKER_COMPOSE) -f $(DOCKER_COMPOSE_FILE) build --no-cache
 
 #: Build docker image without clearing cache
 docker-image-quick:
-	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_FILE) build
+	$(DOCKER_COMPOSE) -f $(DOCKER_COMPOSE_FILE) build
 
 # check: pytest gstest
 

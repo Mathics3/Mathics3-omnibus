@@ -39,8 +39,8 @@ RUN apt-get install -y -qq \
     libxcb-cursor-dev \
     libxml2-dev \
     libxslt1-dev \
-    llvm-18 \
-    llvm-18-dev \
+    llvm-22 \
+    llvm-22-dev \
     lmodern texlive-latex-extra \
     maria \
     mesa-utils \
@@ -80,15 +80,18 @@ RUN $PIP install --local -e git+https://github.com/rocky/python-decompile3.git#e
 RUN $PIP install git+https://github.com/rocky/python-filecache#egg=pyficache
 RUN $PIP install -e git+https://github.com/Trepan-Debuggers/python3-trepan#egg=trepan3k
 # RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-scanner.git
-# RUN (cd Mathics3-scanner && $PIP install -e .[full] && bash -x ./admin-tools/make-JSON-tables.sh)
-# RUN $PIP install git+https://github.com/Trepan-Debuggers/python3-trepan.git
-RUN $PIP install Mathics3-scanner
 
-# #################
-# # Mathics3 core #
-# #################
+####################
+# Mathics3 Scanner #
+####################
 
-RUN $PIP install Mathics3
+RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-scanner.git
+RUN (cd Mathics3-scanner && $PIP install -e .[full] --no-build-isolation && bash -x admin-tools/make-JSON-tables.sh)
+
+#################
+# Mathics3 core #
+#################
+
 RUN git clone --depth 1 https://github.com/Mathics3/mathics-core.git
 # For reasons I don't understand, "submodule init" only adds the first repository.
 # We need to add the second repository Rubi, explicitly
@@ -99,26 +102,26 @@ RUN git clone --depth 1 https://github.com/Mathics3/mathics-core.git
 ##############################################
 # Mathics Modules: Trepan, Networkx, and NLTK
 ##############################################
-# RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-pygments.git
-# RUN (cd Mathics3-pygments && $PIP install -e . --no-build-isolation)
-
-# Not sure why this is needed and not pulled in from Mathics3-trepan automatically...
-RUN $PIP install Mathics3-pygments Mathics3-Module-Base
+RUN $PIP install Mathics3-Module-Base
+RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-pygments.git
+RUN (cd Mathics3-pygments && $PIP install -e . --no-build-isolation)
 
 RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-trepan.git
 RUN (cd Mathics3-trepan && $PIP install --no-build-isolation -e .)
 
-RUN git clone --depth 1 https://github.com/Mathics3/trepan3k-mathics-debugger/
-RUN (cd trepan3k-mathics-debugger && $PIP install -e .)
+RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-Module-trepan/
+RUN (cd Mathics3-Module-trepan && $PIP install -e . --no-build-isolation)
+RUN git clone --depth 1 https://github.com/Mathics3/trepan3k-mathics-debugger
+# RUN (cd trepan3k-mathics-debugger && $PIP install -e . --no-build-isolation)
 
-# RUN $PIP install --no-build-isolation -e "git+https://github.com/Mathics3/Mathics3-Module-networkx#egg=Mathics3-Module-networkx"
-# RUN $PIP install --no-build-isolation -e "git+https://github.com/Mathics3/Mathics3-Module-nltk#egg=Mathics3-Module-nltk"
+RUN $PIP install --no-build-isolation -e "git+https://github.com/Mathics3/Mathics3-Module-networkx#egg=Mathics3-Module-networkx"
+RUN $PIP install --no-build-isolation -e "git+https://github.com/Mathics3/Mathics3-Module-nltk#egg=Mathics3-Module-nltk"
 # RUN $PIP install --no-build-isolation -e "git+https://github.com/Mathics3/Mathics3-Module-PyICU#egg=Mathics3-Module-PyICU"
 
 RUN $PIP install spacy wordcloud
 RUN $PYTHON -m spacy download en_core_web_md
 RUN $PIP install nltk
-RUN $PIP install Mathics3-Module-nltk Mathics3-Module-networkx Mathics3-Module-PyICU
+# RUN $PIP install Mathics3-Module-nltk Mathics3-Module-networkx Mathics3-Module-PyICU
 
 #######################
 # LaTeX/PDF generation
@@ -135,38 +138,28 @@ RUN $PIP install Mathics3-Module-nltk Mathics3-Module-networkx Mathics3-Module-P
 
 COPY src/mathics3.pdf mathics-core/mathics/doc/latex/mathics3.pdf
 
-###################
-# Mathics3 Django #
-###################
+############################
+# Mathics3-Frontend-django #
+############################
 RUN mkdir -p ${MATHICS3_HOME}/.local/var/Mathics3/
-RUN $PIP install mathics3-django
+# RUN $PIP install mathics3-django
 
-# RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-django.git
-# RUN (cd Mathics3-django && $PIP install -e .[full])
+RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-Frontend-django.git
+RUN (cd Mathics3-Frontend-django && $PIP install -e .[full] --no-build-isolation)
 # # Get threejs version created
-# RUN (cd Mathics3-django && make build)
-# # RUN $PYTHON -m pip install -e git+https://github.com/Mathics3/Mathics3-django#egg=Mathics3-Django[full]
-# # RUN $PYTHON -m pip install "Mathics-Django[full]>=7.0.0"
-# # RUN (cd src/Mathics3-django && PIP=$PIP make)
-# RUN (cd Mathics3-django && $PYTHON Mathics3_django/docpipeline.py -ok) || true
-# RUN (cd Mathics3-django && $PYTHON -m pip install --no-build-isolation -e .)
-# ENV DATA_DIR=/usr/src/app/mathics-core/mathics/doc/latex/
-# ENV DOCTEST_LATEX_DATA_PCL=/usr/src/app/mathics-core/mathics/doc/latex/doctext_latex_data.pcl
+RUN (cd Mathics3-Frontend-django && PIP=$PIP make build)
+ENV DOCTEST_LATEX_DATA_PCL=/usr/src/app/mathics-core/mathics/doc/latex/doctext_latex_data.pcl
 ENV DOCTEST_USER_HTML_DATA_PATH=/home/ubuntu/Mathics3-django/mathics_django/doc_data_html.pcl
-COPY src/doc_html_data.pcl /home/ubuntu/Mathics3-django/mathics_django/doc_data_html.pcl
+RUN (cd Mathics3-Frontend-django && $PYTHON mathics_django/docpipeline.py -ok) || true
+ENV DATA_DIR=/usr/src/app/mathics-core/mathics/doc/latex/
+COPY src/doc_html_data.pcl /home/ubuntu/Mathics3-Frontend-django/mathics_django/doc_data_html.pcl
 
-##################
-# Mathicsscript  #
-##################
+##########################
+# Mathics3-Frontend-CLI  #
+##########################
 
-# The below pulls in Mathics3-pygments
-RUN $PIP install mathicsscript
-# RUN git clone --depth 1 https://github.com/Mathics3/mathicsscript.git
-# RUN (cd mathicsscript && PYTHON=$PYTHON make install)
-
-# RUN (cd mathicsscript && $PYTHON -m pip install -e .[full])
-# RUN ${PYTHON} -m pip install -e git+https://github.com/Mathics3/mathicsscript#egg=mathicsscript[full]
-# RUN (cd src/mathicsscript && make)
+RUN git clone --depth 1 https://github.com/Mathics3/Mathics3-Frontend-CLI.git
+RUN (cd Mathics3-Frontend-CLI && $PIP install .[full])
 
 # ##################
 # # debug stuff    #
@@ -195,7 +188,7 @@ COPY django-db/mathics3.sqlite ${MATHICS3_HOME}/.local/var/Mathics3/mathics3.sql
 RUN chown -R ubuntu:ubuntu $MATHICS3_HOME ${MATHICS3_HOME}/.local
 RUN chown -R ubuntu:ubuntu ${MATHICS3_HOME}/data
 USER ubuntu
-RUN $PYTHON -m nltk.downloader wordnet2022 omw-1.4
+RUN $PYTHON -m nltk.downloader english_wordnet omw-1.4
 
 ENTRYPOINT ["/usr/local/bin/mathics3-omnibus.sh"]
 

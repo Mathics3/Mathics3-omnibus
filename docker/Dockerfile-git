@@ -1,12 +1,12 @@
+# -*- Dockerfile -*-
 FROM ubuntu:26.04
 
-ENV MATHICS_HOME=/usr/src/app
-
+ENV MATHICS3_HOME=/home/ubuntu
 ENV MATHICS3_MODULE_OPTION="--load-module pymathics.graph,pymathics.natlang,pymathics.trepan"
-
 ENV ENTRYPOINT_COMMAND="docker run -it {MATHICS3_IMAGE}"
+
 RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
-WORKDIR $MATHICS_HOME
+WORKDIR $MATHICS3_HOME
 
 COPY requirements.txt ./
 RUN apt-get update
@@ -23,63 +23,66 @@ RUN apt-get update -y && apt-get upgrade -y -qq
 
 # Install lots of packages
 RUN apt-get install -y -qq \
+    asymptote \
     cargo \
-    papers \
+    enchant-2 \
     gfortran \
-    git x11-apps \
+    git \
     gyp \
     latexmk texlive-xetex \
-    libffi7 \
-    libgl1-mesa-dri \
-    libgl1-mesa-glx \
+    libicu-dev \
+    libffi-dev \
     liblapack-dev \
     libmysqlclient-dev \
     libopenblas-dev \
+    librsvg2-bin \
+    libxcb-cursor-dev \
     libxml2-dev \
     libxslt1-dev \
-    llvm-11 \
-    llvm-11-dev \
-    llvm-12 \
-    llvm-12-dev \
+    llvm-22 \
+    llvm-22-dev \
     lmodern texlive-latex-extra \
     maria \
     mesa-utils \
     nodejs \
     npm \
+    papers \
     pkg-config \
+    pyqt5-dev-tools \
     python3-pip \
+    python3.14-venv \
+    remake \
     rustc \
     sqlite3 \
     texlive-fonts-recommended \
     tk8.6-blt2.5 \
+    x11-apps \
     xserver-xorg-video-all
 
-# Set up Pyston
-COPY src/*_amd64.deb /tmp/
-RUN dpkg -i /tmp/*_amd64.deb
+# # to make docker layers be more usuable in development
+# # defer deletion until close to the end
+# # RUN rm -fr /tmp*_amd64.deb
 
-# to make docker layers be more usuable in development
-# defer deletion until close to the end
-# RUN rm -fr /tmp*_amd64.deb
-
-ENV PYTHON=python3.10
-ENV PIP=/usr/bin/pip3.10
+RUN /usr/bin/python3.14 -m venv /opt/python3.14
+ENV PATH=.:/opt/python3.14/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV PYTHON=/opt/python3.14/bin/python3.14
+ENV PIP=/opt/python3.14/bin/pip
 RUN $PYTHON -m pip install --upgrade pip
 COPY src/*.py3-none-any.whl src/*x86_64*.whl /tmp/
 RUN $PIP install wheel /tmp/*.py3-none-any.whl /tmp/*x86_64.whl
 RUN $PIP install --no-cache-dir -r requirements.txt
-
-################
-# Mathics core #
-################
-# RUN $PIP install git+https://github.com/Mathics3/mathics-core.git#egg=Mathics3[full]
-# RUN pip install "Mathics3[full]>=7.0.0"
 
 RUN apt-get install -y -qq librsvg2-bin pyqt5-dev-tools
 
 # We need newer versions of Asymptote and GhostScript for bulding the PDF
 RUN DEBIAN_FRONTEND="noninteractive" apt-get install -y -qq freeglut3 libfftw3-double3 libglew2.2 libsigsegv2 ghostscript imagemagick texlive-pstricks
 COPY ubuntu-bin/gs /usr/local/bin/
+
+################
+# Mathics core #
+################
+# RUN $PIP install git+https://github.com/Mathics3/mathics-core.git#egg=Mathics3[full]
+# RUN pip install "Mathics3[full]>=7.0.0"
 
 #--
 # build new version of Asymptote for our docs and for inside mathicsscript. The Ubuntu-distributed asymptote has bugs.
@@ -117,9 +120,9 @@ RUN (cd mathics-core && $PIP install -e .[full])
 RUN (cd mathics-core && bash ./admin-tools/make-op-tables.sh)
 
 ####################################################
-# Mathics Pymathics and Pymathics Graph for Django #
+# Mathics Mathics3-Module-networkx and Pymathics Graph for Django #
 
-RUN $PIP install -e git+https://github.com/Mathics3/pymathics-graph#egg=pymathics-graph
+RUN $PIP install -e git+https://github.com/Mathics3/Mathics3-Module-networkx#egg=pymathics-graph
 # RUN $PIP install "pymathics-graph>=6.2.0"
 
 RUN $PIP install -e git+https://github.com/Mathics3/pymathics-natlang#egg=pymathics-natlang
